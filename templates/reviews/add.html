@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Add Review - QuickFix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>
+    .star-rating {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .star {
+        font-size: 2rem;
+        color: #ddd;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+    .star:hover,
+    .star.active {
+        color: #ffc107;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-star display-4 text-warning"></i>
+                        <h2 class="mt-3 mb-1">Rate Your Experience</h2>
+                        <p class="text-muted">Help others by sharing your experience with this service</p>
+                    </div>
+
+                    <!-- Service Information -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5>{{ booking.service.title }}</h5>
+                                    <p class="text-muted mb-2">
+                                        <i class="bi bi-person"></i> {{ booking.service.provider.user.username }}
+                                        {% if booking.service.provider.verified %}
+                                            <span class="badge bg-success ms-2">
+                                                <i class="bi bi-check-circle"></i> Verified
+                                            </span>
+                                        {% endif %}
+                                    </p>
+                                    <p class="text-muted mb-0">
+                                        <i class="bi bi-calendar"></i> {{ booking.scheduled_date|date:"F d, Y" }} at {{ booking.scheduled_date|time:"g:i A" }}
+                                    </p>
+                                </div>
+                                <div class="col-md-4 text-md-end">
+                                    <h4 class="text-primary">${{ booking.service.price }}</h4>
+                                    <span class="status-badge status-completed">
+                                        {{ booking.get_status_display }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review Form -->
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="form-label">
+                                <i class="bi bi-star"></i> Overall Rating
+                            </label>
+                            <div class="star-rating mb-3">
+                                <span class="star" data-rating="1">★</span>
+                                <span class="star" data-rating="2">★</span>
+                                <span class="star" data-rating="3">★</span>
+                                <span class="star" data-rating="4">★</span>
+                                <span class="star" data-rating="5">★</span>
+                                <span class="ms-3 text-muted" id="rating-text">Click to rate</span>
+                            </div>
+                            <input type="hidden" name="rating" id="rating-input" required>
+                            <div class="form-text">
+                                Rate from 1 to 5 stars based on your overall experience
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="comment" class="form-label">
+                                <i class="bi bi-chat-text"></i> Your Review (Optional)
+                            </label>
+                            <textarea class="form-control" 
+                                      id="comment" 
+                                      name="comment" 
+                                      rows="4" 
+                                      placeholder="Share details about your experience. What went well? How was the service quality?"></textarea>
+                            <div class="form-text">
+                                Your honest feedback helps other customers and service providers improve.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6>Review Guidelines</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="bi bi-check-circle text-success"></i> Be honest and constructive</li>
+                                <li><i class="bi bi-check-circle text-success"></i> Focus on the service experience</li>
+                                <li><i class="bi bi-check-circle text-success"></i> Keep it respectful and professional</li>
+                                <li><i class="bi bi-x-circle text-danger"></i> Don't include personal information</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Booking
+                            </a>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="bi bi-star"></i> Submit Review
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const stars = document.querySelectorAll('.star');
+    const ratingInput = document.getElementById('rating-input');
+    const ratingText = document.getElementById('rating-text');
+    
+    const ratingTexts = {
+        1: '1 Star - Poor',
+        2: '2 Stars - Fair',
+        3: '3 Stars - Good',
+        4: '4 Stars - Very Good',
+        5: '5 Stars - Excellent'
+    };
+    
+    stars.forEach(star => {
+        star.addEventListener('click', function() {
+            const rating = parseInt(this.getAttribute('data-rating'));
+            ratingInput.value = rating;
+            ratingText.textContent = ratingTexts[rating];
+            
+            // Update star colors
+            stars.forEach((s, index) => {
+                if (index < rating) {
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                }
+            });
+        });
+        
+        star.addEventListener('mouseenter', function() {
+            const rating = parseInt(this.getAttribute('data-rating'));
+            stars.forEach((s, index) => {
+                if (index < rating) {
+                    s.style.color = '#ffc107';
+                } else {
+                    s.style.color = '#ddd';
+                }
+            });
+        });
+    });
+    
+    // Reset colors on mouse leave
+    document.querySelector('.star-rating').addEventListener('mouseleave', function() {
+        const currentRating = parseInt(ratingInput.value) || 0;
+        stars.forEach((s, index) => {
+            if (index < currentRating) {
+                s.style.color = '#ffc107';
+            } else {
+                s.style.color = '#ddd';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
